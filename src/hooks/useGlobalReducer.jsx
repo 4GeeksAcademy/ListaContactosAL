@@ -1,24 +1,72 @@
-// Import necessary hooks and functions from React.
-import { useContext, useReducer, createContext } from "react";
-import storeReducer, { initialStore } from "../store"  // Import the reducer and the initial state.
+import { useContext } from "react";
+import { Context } from "../store";
 
-// Create a context to hold the global state of the application
-// We will call this global state the "store" to avoid confusion while using local states
-const StoreContext = createContext()
+const useGlobalReducer = () => {
+  const { store, dispatch } = useContext(Context);
 
-// Define a provider component that encapsulates the store and warps it in a context provider to 
-// broadcast the information throught all the app pages and components.
-export function StoreProvider({ children }) {
-    // Initialize reducer with the initial state.
-    const [store, dispatch] = useReducer(storeReducer, initialStore())
-    // Provide the store and dispatch method to all child components.
-    return <StoreContext.Provider value={{ store, dispatch }}>
-        {children}
-    </StoreContext.Provider>
-}
+  const API_URL = "https://playground.4geeks.com/contact";
+  const AGENDA = "mi_agenda_personal_2024"; 
+  
+  const getContacts = async () => {
+    try {
+      const resp = await fetch(`${API_URL}/agendas/${AGENDA}/contacts`);
+      const data = await resp.json();
 
-// Custom hook to access the global state and dispatch function.
-export default function useGlobalReducer() {
-    const { dispatch, store } = useContext(StoreContext)
-    return { dispatch, store };
-}
+      
+      if (Array.isArray(data)) {
+        dispatch({ type: "set_contacts", payload: data });
+      } else if (Array.isArray(data.contacts)) {
+        dispatch({ type: "set_contacts", payload: data.contacts });
+      } else {
+        dispatch({ type: "set_contacts", payload: [] });
+      }
+    } catch (error) {
+      console.log("Error al obtener contactos:", error);
+      dispatch({ type: "set_contacts", payload: [] });
+    }
+  };
+
+  
+  const addContact = async (contact) => {
+    try {
+      await fetch(`${API_URL}/agendas/${AGENDA}/contacts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(contact)
+      });
+      await getContacts();
+    } catch (error) {
+      console.log("Error al crear contacto:", error);
+    }
+  };
+
+ 
+  const deleteContact = async (id) => {
+    try {
+      await fetch(`${API_URL}/agendas/${AGENDA}/contacts/${id}`, {
+        method: "DELETE"
+      });
+      await getContacts();
+    } catch (error) {
+      console.log("Error al eliminar contacto:", error);
+    }
+  };
+
+
+  const updateContact = async (id, updatedData) => {
+    try {
+      await fetch(`${API_URL}/agendas/${AGENDA}/contacts/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedData)
+      });
+      await getContacts();
+    } catch (error) {
+      console.log("Error al actualizar contacto:", error);
+    }
+  };
+
+  return { store, getContacts, addContact, deleteContact, updateContact };
+};
+
+export default useGlobalReducer;

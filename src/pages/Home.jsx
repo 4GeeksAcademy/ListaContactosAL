@@ -1,42 +1,27 @@
-import { useState } from "react";
-import rigoImageUrl from "../assets/img/rigo-baby.jpg";
-import useGlobalReducer from "../hooks/useGlobalReducer.jsx";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import useGlobalReducer from "../hooks/useGlobalReducer";
 
 export const Home = () => {
+  const { store, getContacts } = useGlobalReducer();
 
-  const {store, dispatch} =useGlobalReducer()
-  const [list, setList] = useState([
-	{name: "Alexander", id: 10},
-	{name: "Lucia", id: 15},
-	{name: "Carmen", id: 204}
-  ])
-	return (
-		<div className="text-center mt-5">
-			<h1>Hello Rigo!!</h1>
-			<p>
-				<img src={rigoImageUrl} />
-			</p>
-			<Link to={"/create"}>
-			<button class="btn tbn-success">
-				Crear Usuario
-			</button>
-			</Link>
+  useEffect(() => { getContacts(); }, []);
 
-			<ol>{
-			list.map((e)=>{
-				return(
+  return (
+    <div className="text-center mt-5">
+      <h1>Contactos</h1>
 
-                    <li>
-						<Link to={`/profile/${e.id}`}>
-						{e.name}
-						</Link>
-						</li>
-				)
-			})
-		 }</ol>
-         
-			
-		</div>
-	);
-}; 
+      <Link to="/create">
+        <button className="btn btn-success mb-3">Crear Contacto</button>
+      </Link>
+
+      <ol>
+        {store.contacts.map((contact) => (
+          <li key={contact.id}>
+            <Link to={`/profile/${contact.id}`}>{contact.name}</Link>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+};
